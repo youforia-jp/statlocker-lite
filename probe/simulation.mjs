@@ -10,7 +10,7 @@ function testSource(file, id) {
 }
 
 export function finishObserver(id) {
-    const observer = testSource("./finish-test.js", id);
+    const observer = testSource("./finish-observer.js", id);
     assert.doesNotMatch(observer, /SetURL|CitadelHTMLPanel|https?:|DispatchEvent|CitadelPostGamePlayAgain/);
     return observer;
 }
