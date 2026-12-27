@@ -1,0 +1,42 @@
+Statlocker Lite | Automatic VPK for Deadlock
+Experimental release for Windows, tested with game build 6965
+
+What this mod shares
+
+When the post-game screen shows personal progress or offers Play Again,
+this mod sends the numeric match ID to api.deadlock-api.com over HTTPS.
+The service can see your IP address and browser headers. It may retrieve
+match data from Steam and make the lobby's results available to trackers
+including Statlocker. Install the mod only if you want this to happen.
+
+The mod runs inside Deadlock. It needs no companion app or API key.
+It does not read your Steam cache, credentials, replay files or game memory.
+
+Install
+
+1. Close Deadlock. In Steam, open Deadlock's local files.
+2. Use a setup that already loads mods from game\citadel\addons.
+3. Copy only pak98_dir.vpk into that folder. If the name is taken,
+   use a free pakNN_dir.vpk number and keep the original file intact.
+   Other mods replacing match_details_replay_button can conflict.
+4. Start Deadlock and play normally. Let the post-game screen load.
+   No upload button, overlay or success message appears.
+
+Expectations
+
+Check the match later at https://statlocker.gg/. The service controls
+whether a match is available. The first two lookups per rolling hour in
+the loaded panel can request Steam retrieval. Additional lookups check
+stored data and may queue missing matches. There are no automatic retries.
+
+Tested in Deadlock with saved matches and simulated end-of-game progress.
+Live match detection is still experimental. Leaving early, game updates
+and service limits can prevent a match from appearing.
+
+Remove
+
+Close Deadlock and delete only the VPK you added. This stops new requests.
+Previously shared data may remain available on public trackers.
+
+An independent community project. Unaffiliated with Statlocker, Valve
+and Deadlock API.

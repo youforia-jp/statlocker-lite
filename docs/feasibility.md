@@ -1,6 +1,6 @@
 # Can we contribute matches without the full Companion?
 
-Initial desk research on 27 December 2026 used public documentation and source code. The [subsequent live VPK test](vpk-test.md) covers local match ID capture and a separate server-side lookup option.
+Initial desk research on 27 December 2026 used public documentation and source code. The [subsequent in-game tests](vpk-test.md) established that a VPK can ask Deadlock API to look up a match by ID. That option is now implemented in the [automatic edition](../README.md).
 
 ## The route that reaches Statlocker
 
@@ -10,13 +10,13 @@ Initial desk research on 27 December 2026 used public documentation and source c
 
 The [Statlocker developer API](https://statlocker.gg/api) documents match retrieval, including a batch lookup that accepts match IDs. I found no documented public match submission operation there. Keep the developer key private. It might be useful later for an optional lookup, but it should never ship inside a VPK or client.
 
-## Why an ID-only mod falls short
+## Why direct salt submission needs more than an ID
 
 1. Steam can cache the addresses of Deadlock metadata and replay downloads. These include a match ID, a server cluster and a value called a salt that helps locate a particular file. The [browser scanner](https://github.com/deadlock-api/deadlock-api/blob/76e87e49bdfabde835ba0fc1e01b0708054d4eba/website/src/lib/ingest-cache-scanner.ts) extracts these locally. It does not need to send the replay itself.
 2. Deadlock API lists `POST /v1/matches/salts` under Internal in its [OpenAPI specification](https://api.deadlock-api.com/openapi.json). The schema only requires `match_id`. The [server implementation](https://github.com/deadlock-api/deadlock-api/blob/76e87e49bdfabde835ba0fc1e01b0708054d4eba/api/src/routes/v1/matches/ingest_salts.rs) filters out entries unless they contribute a previously missing metadata or replay salt. An ID alone can return HTTP 200 with `salts_ingested: 0`. A duplicate can too. A positive count indicates new information, not confirmed publication.
 3. [Statlocker Integration](https://gamebanana.com/mods/675877) advertises profile links and lookup features. [Custom Match History](https://gamebanana.com/mods/737391) demonstrates saving custom match IDs and performing lookups through a web page. Neither demonstrates extracting salts. The [Panorama storage guide](https://gamebanana.com/tuts/20545) reports no general local file API in the game's UI scripting environment. A web panel alone would still lack automatic access to Steam's cache.
 
-This is a limitation of the documented paths examined. Reconsider a pure VPK if a supported post-match UI event exposes the necessary download data and a supported submission route exists, or if Statlocker offers ID-only ingestion. A mod that opens the browser uploader would still require folder selection.
+The automatic VPK uses the [server-side GET lookup](https://github.com/deadlock-api/deadlock-api/blob/76e87e49bdfabde835ba0fc1e01b0708054d4eba/api/src/routes/v1/matches/salts.rs#L369-L555). This lets the server retrieve eligible salts from Steam. The options below remain useful when server-side retrieval is unavailable.
 
 ## Options for a Windows pilot
 
