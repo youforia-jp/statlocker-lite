@@ -2,7 +2,7 @@
 
 An unofficial Deadlock mod that sends a match ID to [Deadlock API](https://deadlock-api.com/ingest-cache) automatically when it recognizes the player's post-game progress. Deadlock API can recover match data from Steam and make it available to trackers including Statlocker. The mod runs inside Deadlock as a single VPK. It has no companion process, upload button, on-screen stats or API key.
 
-**Experimental · Windows · Deadlock build 6965 · 27 December 2026.** An in-game simulation requested the correct ID with no upload click. The API returned both salts for a known game and failed to retrieve a second missing game. A separate earlier manual test recovered a missing match on Statlocker. A freshly completed live game remains untested. This project is independent of Statlocker, Valve and Deadlock API.
+**Experimental · Windows · Deadlock build 6965 · 27 December 2026.** We tested the unmodified release script in Deadlock with a simulated finish on a real saved match missing from Statlocker. Both salts appeared at the time of the request, followed by 12 player records and a public Statlocker scoreboard. An earlier lookup for that game returned HTTP 404. A freshly completed live game remains untested. This project is independent of Statlocker, Valve and Deadlock API.
 
 ## Install or remove
 

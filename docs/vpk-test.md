@@ -10,11 +10,26 @@ The [release script](../src/auto.js) runs inside the existing replay control and
 | --- | --- |
 | Saved Drifter match | The page had `ProgressState_Completed` with no `CanPlayAgain` and no personal progress. The test counted zero attempted requests. Completed on its own is insufficient. |
 | Saved Silver match already indexed | A test build toggled loading and added a temporary personal-progress marker inside the real carousel. The counter reached one without an upload click. A diagnostic view showed both salts in the API response. |
-| Second Silver match, missing from Statlocker | The simulation counted one automatic request. No salt or player rows appeared. A separate diagnostic run exposed the real API response after 12 seconds. The server returned HTTP 404 because it could not fetch the salts. The match still had no rows after 30 minutes. |
+| Second Silver match, first attempts | The simulation counted one automatic request. A separate diagnostic run exposed HTTP 404 after 12 seconds. The server could not fetch the salts. The match still had no salt or player rows an hour after the initial attempt. |
+| Same missing match, new fast-finish test | A separate test script simulated the availability of Play Again on the completed page. The compiled automatic script matched the release byte for byte. It opened the hidden request panel on its own. Both salts, 12 player rows and the public Statlocker scoreboard appeared. The observer measured 24.5 seconds from first seeing the panel to its removal. |
 | Invisible web panel | A test build requested only the API server's time with the release's one-pixel, zero-opacity panel. The server timestamp was about 0.5 seconds after the start, more than 11 seconds before the panel was revealed. The network request therefore ran while invisible. |
 | Clean release | Deadlock loaded with the single VPK installed. The regular team and scoreboard pages worked with no extra banner, button or web view visible. |
 
-The simulation changes temporary Panorama controls on the specified match. The saved match ID comes from Deadlock's labels. No matchmaking, native match-end event or newly generated replay was part of this test. A real game may show different UI states or end before its metadata is available. The test VPKs were removed with Deadlock closed.
+The simulations change temporary Panorama controls on the specified match. The saved match ID comes from Deadlock's labels. No matchmaking, native match-end event or newly generated replay was part of these tests. A real game may show different UI states or end before its metadata is available. The test VPKs were removed with Deadlock closed. SHA-256 checks confirmed all eight pre-existing add-ons remained unchanged.
+
+### Missing match recovery timeline
+
+The second Silver match had a duration of 32 minutes and 27 seconds. Statlocker initially displayed “Match Not Found.” Read-only checks of stored records avoided triggering a lookup outside the game. Times below are UTC on 27 December 2026.
+
+| Time | Evidence |
+| --- | --- |
+| 07:16:29 | No salt or player rows before the final test. |
+| 07:18:06–07:18:10 | The saved match displayed the simulated finish and then the release's request panel was detected. No upload button was pressed. |
+| 07:18:17 | Both salts were present with a storage timestamp of 07:18:07. No player rows were present yet. |
+| 07:19:27 | All 12 player rows were present. |
+| 07:20:06 | A normal refresh of the same Statlocker page showed the correct match ID, duration, both teams and match result. |
+
+The timing strongly supports recovery through the in-game request. Other contributors or an earlier server queue entry cannot be excluded. This was a separate test run after the initial failure. The release does not perform automatic retries.
 
 An earlier timing comparison used a temporary local listener. None of the panels reached it, including the visible control, so it did not establish anything about hidden requests. The API clock check resolved that question independently. The release contains neither the local test nor the clock query.
 
