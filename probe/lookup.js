@@ -1,7 +1,8 @@
 // A deliberate lookup from the post-game screen. No background network calls.
 (function () {
     var root = $.GetContextPanel();
-    var page, button, label, response, active = "", pending = "", sent = {};
+    var page, button, label, response, active = "", pending = "", recent = [];
+    var generation = 0, opened = false;
     function matchId() {
         var box = page.FindChildTraverse("MatchID");
         var found = box && String(box.text).match(/[0-9]+/g);
@@ -12,22 +13,49 @@
     function reset() {
         if (response && response.IsValid()) response.DeleteAsync(0);
         response = null;
+        generation++;
+        opened = false;
         pending = active = "";
-        label.text = "Check match on Deadlock API";
+        label.text = "Statlocker Lite   •   Request missing match";
         button.style.backgroundColor = "#133830fa";
+    }
+    function notice(text) {
+        reset();
+        var current = generation;
+        label.text = text;
+        $.Schedule(6, function () { if (button.IsValid() && current === generation) reset(); });
     }
     function activate() {
         var id = matchId();
-        if (response) { reset(); return; }
-        if (!id) { label.text = "Waiting for a valid match ID"; return; }
-        if (sent[id]) { label.text = "Already requested " + id + " this session"; return; }
+        if (response) {
+            if (active !== id || opened) { reset(); return; }
+            response.style.opacity = "1";
+            opened = true;
+            label.text = "Deadlock API   •   Match " + id + "   •   Close response";
+            return;
+        }
+        if (!id) { notice("Waiting for a valid match ID"); return; }
+        var now = Date.now();
+        recent = recent.filter(function (entry) { return now - entry.at < 3600000; });
+        if (recent.some(function (entry) { return entry.id === id; })) {
+            notice("Already requested this match   •   Check Statlocker in a few minutes");
+            return;
+        }
+        if (recent.length >= 2) {
+            var minutes = Math.ceil((recent[0].at + 3600000 - now) / 60000);
+            notice("Two requests this hour   •   Try again in " + minutes + " min");
+            return;
+        }
         if (pending !== id) {
+            reset();
+            var current = generation;
             pending = id;
             label.text = "Send match " + id + " to api.deadlock-api.com?   Click to confirm";
             button.style.backgroundColor = "#674018ff";
-            $.Schedule(10, function () { if (button.IsValid() && pending === id) reset(); });
+            $.Schedule(10, function () { if (button.IsValid() && current === generation && pending === id) reset(); });
             return;
         }
+        generation++;
         pending = "";
         active = id;
         try {
@@ -38,22 +66,22 @@
             response.style.marginTop = "132px";
             response.style.width = "1080px";
             response.style.height = "265px";
-            response.style.backgroundColor = "#ffffffff";
+            response.style.backgroundColor = "#10202aff";
             response.style.zIndex = "998";
-            sent[id] = true;
+            response.style.opacity = "0";
             response.SetURL("https://api.deadlock-api.com/v1/matches/" + id + "/salts");
-            label.text = "Deadlock API  •  Match " + id + "  •  Close response";
+            recent.push({id:id, at:now});
+            label.text = "Requested " + id + "   •   Check Statlocker in a few minutes   •   View API response";
             button.style.backgroundColor = "#133830fa";
-            watch(id);
+            watch(id, generation, 40);
         } catch (_) {
-            reset();
-            label.text = "Could not open the API panel";
+            notice("Could not open the API panel");
         }
     }
-    function watch(id) {
-        if (!page.IsValid() || !button.IsValid() || active !== id) return;
-        if (matchId() !== id) { reset(); return; }
-        $.Schedule(0.75, function () { watch(id); });
+    function watch(id, current, checksLeft) {
+        if (!page.IsValid() || !button.IsValid() || active !== id || current !== generation) return;
+        if (!checksLeft || matchId() !== id) { reset(); return; }
+        $.Schedule(0.75, function () { watch(id, current, checksLeft - 1); });
     }
     $.Schedule(0.1, function () {
         if (!root.IsValid()) return;
