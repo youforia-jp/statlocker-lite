@@ -1,6 +1,6 @@
 # Can we contribute matches without the full Companion?
 
-Reviewed 27 December 2026 using public documentation and source code. No game session, Steam files, credentials or live submissions were used.
+Initial desk research on 27 December 2026 used public documentation and source code. The [subsequent live VPK test](vpk-test.md) covers local match ID capture and a separate server-side lookup option.
 
 ## The route that reaches Statlocker
 

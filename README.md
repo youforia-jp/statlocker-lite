@@ -2,7 +2,7 @@
 
 An independent feasibility study for a Deadlock match uploader. The goal is to improve community match coverage without recording gameplay, drawing an overlay or running live analysis.
 
-**Research only · 27 December 2026.** No installer or mod is included. This project is unaffiliated with Statlocker, Deadlock API and Valve.
+**Diagnostic prototype · 27 December 2026.** The [VPK probe](docs/vpk-test.md) read the correct ID in three past matches on Deadlock build 6965. It found no salts and sends nothing. This project is unaffiliated with Statlocker, Deadlock API and Valve.
 
 ## What works today
 
@@ -12,6 +12,6 @@ For automatic uploads, [Deadlock API Ingest](https://github.com/deadlock-api/dea
 
 ## Decision
 
-Keep a GameBanana `.vpk` as the preferred format if a supported way to access match download details emerges. A mod can surface a match ID, but the community ingestion service also needs a new metadata or replay salt. No verified VPK-only source for those values turned up.
+Direct submission needs a new salt. The tested UI surfaces do not supply one. For players who want only a VPK installed, investigate a user-initiated match lookup through Deadlock API. Its server can sometimes retrieve missing salts from Steam. The fallback is rate limited and unverified in-game.
 
-Start by testing the existing browser upload on a missing match. If automatic contribution is needed, compare a cache-only session with the browser result before writing a new client.
+See the [live findings and reproduction steps](docs/vpk-test.md) and the [initial comparison](docs/feasibility.md).
