@@ -1,0 +1,25 @@
+# Local configuration and credentials
+.env
+.env.*
+!.env.example
+*.key
+*.pem
+secrets/
+*.local.json
+
+# Keep Steam data and private test captures out of history
+httpcache/
+*.vdf
+*.dem
+*.dem.bz2
+*.meta.bz2
+*.log
+captures/
+
+# Generated packages and local builds
+*.vpk
+dist/
+build/
+target/
+Thumbs.db
+Desktop.ini
