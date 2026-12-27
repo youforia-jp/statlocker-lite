@@ -65,7 +65,7 @@ The automatic VPK permits two Steam-enabled lookups per loaded panel in a rollin
 
 ## Reproduce the tests
 
-Follow the [release build instructions](../README.md#build-from-source) for the ordinary VPK. The `simulation` build makes a real network request. Supply one of your own saved match IDs and keep it out of commits. With the same archive and executable as the release, run
+Follow the [release build instructions](../README.md#build-the-vpk) for the ordinary VPK. The `simulation` build makes a real network request. Supply one of your own saved match IDs and keep it out of commits. With the same archive and executable as the release, run
 
 ```powershell
 node probe/build.mjs $pak "C:\path\to\modlock.exe" simulation $savedMatchId

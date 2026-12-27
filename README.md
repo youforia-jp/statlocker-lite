@@ -1,45 +1,64 @@
 # Statlocker Lite
 
-An unofficial Deadlock mod that sends a match ID to [Deadlock API](https://deadlock-api.com/ingest-cache) automatically when it recognizes the player's post-game progress. Deadlock API can recover match data from Steam and make it available to trackers including Statlocker. The mod runs inside Deadlock as a single VPK. It has no companion process, upload button, on-screen stats or API key.
+I wanted my Deadlock matches to show up on [Statlocker](https://statlocker.gg/) without keeping a companion app open. This mod sends the match ID to [Deadlock API](https://deadlock-api.com/ingest-cache) when the post-game screen loads. If the service recovers the match from Steam, the whole lobby can find it on public trackers.
 
-**Experimental · Windows · Deadlock build 6965 · 27 December 2026.** We tested the unmodified release script in Deadlock with a simulated finish on a real saved match missing from Statlocker. Both salts appeared at the time of the request, followed by 12 player records and a public Statlocker scoreboard. An earlier lookup for that game returned HTTP 404. A freshly completed live game remains untested. This project is independent of Statlocker, Valve and Deadlock API.
+**[Download the Windows alpha](https://github.com/youforia-jp/statlocker-lite/releases/download/v0.1.0-alpha.1/Statlocker-Lite-Auto-0.1.0-alpha.1.zip)** · [Release notes](https://github.com/youforia-jp/statlocker-lite/releases/tag/v0.1.0-alpha.1) · [Test results](docs/vpk-test.md)
 
-## Install or remove
+**Work in progress.** Tested on Windows with Deadlock build 6965, saved matches and simulated finishes. A fresh live finish still needs verification.
 
-1. Close Deadlock. Use a setup that already loads mods from `Deadlock\game\citadel\addons`.
-2. Copy **only** `build\auto\pak98_dir.vpk` or the VPK from the automatic release ZIP to that folder. Leave other mods intact. If that name is taken, choose a free `pakNN_dir.vpk` name. Two mods replacing `panorama/layout/match_details_replay_button.vxml_c` can conflict even with different filenames.
-3. Launch Deadlock normally. Let the end-of-game screen load. No upload click is needed. There is no success notification. Check the match on [Statlocker](https://statlocker.gg/) later.
-4. To uninstall, close Deadlock and remove just this VPK. Removing it stops future requests. Previously indexed match data can remain available.
+## Install
 
-## What gets shared
+1. Close Deadlock. You need a mod setup that loads files from `Deadlock\game\citadel\addons`.
+2. Extract `pak98_dir.vpk` into that folder. If the name is taken, use a free `pakNN_dir.vpk` number. Keep the existing file.
+3. Let the post-game screen load. There’s no button or notification. Check Statlocker a few minutes later.
 
-Installing the automatic edition enables a request to `https://api.deadlock-api.com/v1/matches/<match_id>/salts` for each detected finish. The script includes the numeric match ID and sometimes the `disable_steam=true` option. As with any HTTPS request, the service can see the client's IP address and browser headers. A successful lookup can make lobby results available to public trackers. The mod never reads your Steam cache, credentials, replay files, clipboard or process memory. It sends no player list or recording.
+To uninstall, close Deadlock and remove that file. Mods that replace `panorama/layout/match_details_replay_button.vxml_c` can conflict even with different filenames.
 
-## How it works and what can fail
+**Privacy.** The mod sends a numeric match ID. The service also sees your IP address and browser headers. The mod never reads Steam’s cache, credentials, replay files or process memory. Uninstalling won’t remove public match data.
 
-- The [Panorama script](src/auto.js) watches the post-game page for hero or rank progress, or completed progress with Play Again available. It waits for at least two separate match ID labels to agree across two samples. Ordinary history browsing should stay quiet. Game updates, skipped progress, unsupported modes, reused UI elements or quitting early can cause a missed or misclassified game.
-- Deadlock's embedded web panel sends one request and is scheduled for removal after 25 seconds. The release hides that panel. It cannot inspect the HTTP result or guarantee publication. The mod does not retry or keep a disk queue.
-- The first two requests per rolling hour in the loaded panel allow the API to ask Steam for missing data. Additional games use the database-only option. The [server can queue an eligible miss](https://github.com/deadlock-api/deadlock-api/blob/76e87e49bdfabde835ba0fc1e01b0708054d4eba/api/src/routes/v1/matches/salts.rs#L376-L425) even when it returns an error. This is best effort. The [server's limits](https://api.deadlock-api.com/openapi.json) apply independently across users and shared IPs. Local duplicate and rate counters reset if the panel is rebuilt.
-- The mod requests shared match data. Companion-specific analytics and video features are outside its scope. No resource usage comparison has been measured.
+## How it decides when to send
 
-## Build from source
+Opening an old scoreboard sets `ProgressState_Completed`, just like finishing a game. Deadlock also reuses the page, so the previous ID can linger while the next match loads.
 
-Use Node.js 24 and [Modlock](https://docs.hyperline.gg/reference/cli) 0.1.163 for development only. In PowerShell from the repository root, provide the installed game archive and path to the executable.
+The [Panorama script](src/auto.js) checks two things before sending.
+
+- **Did a match just end?** Look for personal hero or rank progress, or a completed screen with Play Again available. Ignore hidden and loading screens.
+- **Which match?** Read up to four labels. At least two must agree across two samples, with no conflicts. Ignore the last known history ID and any ID already attempted in this panel.
+
+The UI gave us the ID but didn’t expose the *salts*, the values Steam uses to locate match files. A hidden web panel calls `GET /v1/matches/{id}/salts` so the [server can retrieve them](https://github.com/deadlock-api/deadlock-api/blob/76e87e49bdfabde835ba0fc1e01b0708054d4eba/api/src/routes/v1/matches/salts.rs#L369-L425). The panel closes after about 25 seconds.
+
+## What worked, and what can fail
+
+An early lookup for a missing game returned HTTP 404. An hour later, a separate in-game test simulated a fast finish using the exact release script. Both salts appeared at the time of the request, followed by all 12 players about 80 seconds later. [The test log](docs/vpk-test.md) tracks that game through to the public scoreboard.
+
+The mod can’t read the response or retry failed lookups. Leaving early can also cost a match. The first two requests per rolling hour in a loaded panel allow Steam retrieval. Later requests use `disable_steam=true`, which can still queue eligible misses. Rebuilding the panel resets local counters. [Server limits](https://api.deadlock-api.com/openapi.json) apply independently.
+
+The VPK is 9,368 bytes. It needs no separate process or API key. CPU and memory savings haven’t been measured.
+
+## Run the tests
+
+Use Node.js 24. The offline tests need no packages or game installation.
+
+```sh
+node --test
+```
+
+For a read-only check, run `node probe/check-match.mjs <match_id>`. It queries stored records through GraphQL. Calling the salts endpoint to check a baseline could trigger the recovery you’re trying to measure.
+
+## Build the VPK
+
+Use [Modlock](https://docs.hyperline.gg/reference/cli) 0.1.163 and your local copy of Deadlock. Adjust both paths in PowerShell.
 
 ```powershell
-node --test probe/test.mjs probe/lookup.test.mjs probe/auto.test.mjs probe/check-match.test.mjs
 $pak = "C:\Program Files (x86)\Steam\steamapps\common\Deadlock\game\citadel\pak01_dir.vpk"
-node probe/build.mjs $pak "C:\path\to\modlock.exe" auto
+$modlock = "C:\path\to\modlock.exe"
+node probe/build.mjs $pak $modlock auto
 ```
 
-The builder checks the local post-game layouts and style flags, adds the script to the replay control, compiles the archive and verifies the two files by unpacking them again. It never installs a mod. Rebuild and retest after game updates. Generated game assets stay outside Git.
+The [builder](probe/build.mjs) checks the game’s UI layout, compiles the mod and unpacks it for verification. The output is `build/auto/pak98_dir.vpk`. To build and verify the ZIP too, see the [packaging script](probe/release.ps1).
 
-To run the tests, rebuild the automatic edition and package it for distribution in a fresh checkout, use the PowerShell release script. It checks both files inside the ZIP against their SHA-256 hashes and refuses to replace an existing release.
+## Feedback
 
-```powershell
-.\probe\release.ps1 -Archive $pak -Modlock "C:\path\to\modlock.exe" -Version "0.1.0-alpha.1"
-```
+[Report a missed match](https://github.com/youforia-jp/statlocker-lite/issues/new) with the game build, mode, whether you skipped progress and any other post-game mods. Only share an ID if you’re comfortable linking a public scoreboard.
 
-Developers can run `node probe/check-match.mjs <match_id>` to check stored salt availability and player counts before and after a test. It reads the public database without requesting Steam retrieval. The checker is optional and stays outside the VPK.
-
-See the [in-game tests](docs/vpk-test.md) for evidence, test-only builds and limitations. The [original feasibility study](docs/feasibility.md) explains the other ways to contribute match data.
+[Earlier approaches](docs/feasibility.md) · Independent of Valve, Statlocker and Deadlock API. OpenAI Codex assisted with implementation and testing.
