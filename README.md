@@ -34,6 +34,12 @@ node probe/build.mjs $pak "C:\path\to\modlock.exe" auto
 
 The builder checks the local post-game layouts and style flags, adds the script to the replay control, compiles the archive and verifies the two files by unpacking them again. It never installs a mod. Rebuild and retest after game updates. Generated game assets stay outside Git.
 
+To run the tests, rebuild the automatic edition and package it for distribution in a fresh checkout, use the PowerShell release script. It checks both files inside the ZIP against their SHA-256 hashes and refuses to replace an existing release.
+
+```powershell
+.\probe\release.ps1 -Archive $pak -Modlock "C:\path\to\modlock.exe" -Version "0.1.0-alpha.1"
+```
+
 Developers can run `node probe/check-match.mjs <match_id>` to check stored salt availability and player counts before and after a test. It reads the public database without requesting Steam retrieval. The checker is optional and stays outside the VPK.
 
 See the [in-game tests](docs/vpk-test.md) for evidence, test-only builds and limitations. The [original feasibility study](docs/feasibility.md) explains the other ways to contribute match data.

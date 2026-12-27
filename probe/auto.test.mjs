@@ -2,20 +2,23 @@ import {test} from "node:test";
 import assert from "node:assert/strict";
 import {readFileSync} from "node:fs";
 import {runInNewContext} from "node:vm";
-import {simulationScript} from "./simulation.mjs";
+import {simulationScript,finishObserver} from "./simulation.mjs";
 const js=readFileSync(new URL("../src/auto.js",import.meta.url),"utf8");
 const url=id=>"https://api.deadlock-api.com/v1/matches/"+id+"/salts";
-function fixture(source=js){
+function fixture(source=js,observer=""){
     let time=0;
     const state={id:"12345678",other:"",none:true,loading:false,complete:false,again:false,
         personal:false,valid:true,boxValid:true,urls:[],open:0,tasks:[],logs:[],
-        labels:4,revision:0,finds:0,browsers:[]};
+        labels:4,revision:0,finds:0,browsers:[],
+        playButton:{visible:true,IsValid:()=>state.valid}};
     const classes={ProgressState_None:"none",ProgressState_Loading:"loading",
         ProgressState_Completed:"complete",CanPlayAgain:"again"};
     const page=state.page={paneltype:"CitadelPostGameNew",visible:true,IsValid:()=>state.valid,
         BHasClass:key=>state[classes[key]],
         SetHasClass:(key,value)=>{state[classes[key]]=value;},
         FindChildTraverse:key=>{
+            if(key==="PlayAgainButton")return state.playButton;
+            if(key.startsWith("SLRequest"))return state.browsers.find(b=>b.id===key&&b.IsValid());
             if(key==="ScreensCarousel") return {FindChildTraverse:marker=>
                 (marker==="HeroLevelProgressBar"&&state.personal)||(marker==="RankEffects"&&state.rank)?{}:null};
             const slot=["Team1Screen","Team2Screen","ScoreboardScreen","GraphsScreen"].indexOf(key);
@@ -26,20 +29,23 @@ function fixture(source=js){
                     get text(){return "Match "+(slot===0&&state.other||state.id);}}:null;
             }};
         }};
-    const container={GetParent:()=>page,BHasClass:()=>false,FindChildTraverse:page.FindChildTraverse};
+    const container={GetParent:()=>page,IsValid:()=>state.valid,BHasClass:()=>false,FindChildTraverse:page.FindChildTraverse};
     const root={GetParent:()=>container,IsValid:()=>state.valid,BHasClass:()=>false};
     const $={GetContextPanel:()=>root,Schedule:(delay,fn)=>state.tasks.push({at:time+delay,fn}),
         Msg:message=>state.logs.push(message),
         CreatePanel:(type,host,key)=>{
-            if(type==="Label"&&source!==js){state.banner={style:{}};return state.banner;}
+            if(type==="Label"&&(source!==js||observer)){state.banner={style:{}};return state.banner;}
             if(type==="Panel"&&source!==js){assert.equal(key,"HeroLevelProgressBar");state.personal=true;return {};}
             assert.equal(host,page);
             assert.equal(type,"CitadelHTMLPanel");state.open++;
-            const browser={style:{},IsValid:()=>state.valid,DeleteAsync:()=>state.open--,
+            const browser={style:{},id:key,IsValid:()=>state.valid&&!browser.removed,
+                DeleteAsync:()=>{state.open--;browser.removed=true;},
                 SetURL:u=>{if(state.fail)throw Error("offline");state.urls.push(u);}};
             state.browsers.push(browser);return browser;
         }};
-    runInNewContext(source,{Date:{now:()=>time*1000},$});
+    const env={Date:{now:()=>time*1000},$};
+    runInNewContext(source,env);
+    if(observer)runInNewContext(observer,env);
     state.advance=seconds=>{
         const end=time+seconds;
         while(state.tasks.length){
@@ -117,8 +123,41 @@ test("simulation changes only UI signals and restricts the request to the saved 
     assert.equal(s.open,0);assert.deepEqual(s.urls,[url(target)]);assert.match(s.banner.text,/Blocked 1/);
 });
 test("rejects unsafe test targets and keeps test UI out of the release",()=>{
-    for(const id of [undefined,"0","12345678/xyz","4294967295","12345678?foo=bar"]){
+    for(const id of [undefined,12345678,"0","12345678/xyz","4294967295","12345678?foo=bar"]){
         assert.throws(()=>simulationScript(js,id));
+        assert.throws(()=>finishObserver(id));
     }
     assert.doesNotMatch(js,/harness|TEST_MATCH_ID|SetHasClass|SLTest|SetPanelEvent/);
+});
+
+test("independent fast-finish observer exercises the release, restores the UI and sees removal",()=>{
+    const id="12345679", s=fixture(js,finishObserver(id));
+    s.complete=true;s.none=false;s.advance(4);
+    assert.deepEqual(s.urls,[]);assert.equal(s.playButton.visible,true);
+    s.id=id;s.advance(0.3);
+    assert.equal(s.again,true);assert.equal(s.playButton.visible,false);
+    s.advance(2);assert.deepEqual(s.urls,[url(id)]);
+    assert.match(s.banner.text,/Request panel open/);
+    assert.equal(s.again,false);assert.equal(s.playButton.visible,true);
+    s.advance(30);assert.equal(s.open,0);assert.equal(s.urls.length,1);
+    assert.match(s.banner.text,/removed after 25\.\ds/);
+});
+
+test("observer abandons an interrupted signal without enabling Play Again",()=>{
+    const s=fixture(js,finishObserver("12345678"));
+    s.complete=true;s.none=false;s.advance(0.2);
+    assert.equal(s.again,true);s.id="12345679";s.advance(5);
+    assert.deepEqual(s.urls,[]);assert.equal(s.again,false);
+    assert.equal(s.playButton.visible,true);assert.match(s.banner.text,/Stopped/);
+});
+
+test("observer leaves native controls alone and restores after a missing panel",()=>{
+    const observer=finishObserver("12345678");
+    const active=fixture(js,observer);
+    active.none=false;active.complete=true;active.again=true;active.advance(4);
+    assert.equal(active.again,true);assert.equal(active.playButton.visible,true);
+    const inactive=fixture("(function(){})();",observer);
+    inactive.none=false;inactive.complete=true;inactive.advance(9);
+    assert.equal(inactive.again,false);assert.equal(inactive.playButton.visible,true);
+    assert.match(inactive.banner.text,/Stopped/);
 });

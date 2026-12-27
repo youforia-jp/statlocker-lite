@@ -66,6 +66,18 @@ Keep the baseline independent. The salts GET endpoint can start recovery itself.
 
 Install only `build/simulation/pak98_dir.vpk` temporarily. Open a different recent match first and verify zero requests. Open the selected match. The test inserts a loading interval and a hidden progress marker. Wait for the diagnostic label to show one request. The count measures attempts. Close the game and remove the temporary VPK.
 
+### Check the unmodified release script
+
+To simulate a player who skips progress, first build `auto`. With the same game archive, run
+
+```powershell
+node probe/build.mjs $pak "C:\path\to\modlock.exe" finish-test $savedMatchId
+```
+
+The builder unpacks both VPKs and compares the compiled release scripts byte for byte. Only the test VPK includes a second script. It briefly sets the availability flag on the selected match's completed screen, keeps the Play Again button hidden and restores its original visibility. It does not activate the button. The banner reports the lifetime of the request panel. A panel alone cannot prove a successful response.
+
+Install only `build/finish-test/pak98_dir.vpk` for this test. Open the selected match from history, leave the screen open for 30 seconds and check the independent stored data again. Remove this VPK with the game closed. The regular automatic script remains active throughout the test, so use this build only when testing a saved match. Both test builds contain the specified ID. Never distribute them.
+
 ### Reproduce the original offline probe
 
 Use Node.js 24 and [Modlock](https://docs.hyperline.gg/reference/cli) 0.1.163 as development tools. The generated VPK is the only runtime file. In PowerShell from the project root, with the original game archive and the Modlock executable available, run
