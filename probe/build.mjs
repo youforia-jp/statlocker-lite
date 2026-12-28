@@ -62,6 +62,7 @@ try {
         assert(!/SLTest|TEST_MATCH_ID|harness|SetHasClass|SetPanelEvent|\b[1-9]\d{7,8}\b/.test(js),
             "Review unexpected test hooks, UI actions or match IDs in the release");
         assert.deepEqual(js.match(/https?:\/\/[^"]+/g),["https://api.deadlock-api.com/v1/matches/"]);
+        assert(js.includes("/salts?disable_steam=true"),"Release must always pass disable_steam=true");
     }
     const keys = mode==="probe" ? js.match(/var fields = \{([\s\S]*?)\};/)[1].match(/"\w+"/g).map(s=>JSON.parse(s)) : [];
     const labels = keys.flatMap(k => ["s","d"].map(f =>

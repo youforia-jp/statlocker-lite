@@ -1,3 +1,4 @@
+// Historical prototype only — do NOT distribute publicly (omits ?disable_steam=true).
 // A deliberate lookup from the post-game screen. No background network calls.
 (function () {
     var root = $.GetContextPanel();

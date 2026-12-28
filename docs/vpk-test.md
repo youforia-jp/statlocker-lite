@@ -61,7 +61,22 @@ An ID-only submission to [POST /v1/matches/salts](https://github.com/deadlock-ap
 
 The [OpenAPI specification](https://api.deadlock-api.com/openapi.json) lists Steam fallback limits of 2 per hour per IP, 20 per hour per Deadlock API key and 300 per hour globally. These limits make automatic community-wide lookup unreliable. A Statlocker key does not increase them.
 
-The automatic VPK permits two Steam-enabled lookups per loaded panel in a rolling hour. Additional distinct finishes use `?disable_steam=true`. This requests stored data only. For a match missing both salts and metadata, the [server implementation](https://github.com/deadlock-api/deadlock-api/blob/76e87e49bdfabde835ba0fc1e01b0708054d4eba/api/src/routes/v1/matches/salts.rs#L387-L395) can queue it for later even though the immediate response is an error. Queue eligibility, successful retrieval and Statlocker publication are independent. The [browser cache upload](https://deadlock-api.com/ingest-cache#upload) remains an optional manual fallback.
+**Update (27 December 2026, `v0.1.0-alpha.2`).** Deadlock API maintainers confirmed:
+- Public VPK installs must **always** pass `?disable_steam=true` (Steam-enabled calls across many IPs can trigger anti-flood protection and ban users' IPs or the Source 2 User-Agent). For this reason, there is no manual Steam-enabled button either; the historical [probe/lookup.js](../probe/lookup.js) prototype should not be distributed publicly.
+- **All match modes** (Standard, Ranked, Street Brawl, customs) are supported by the queue.
+- For a fresh match, Deadlock API intentionally waits **~2 hours** after match end so Valve can process and upload demo files, then typically fetches quickly (~5–15 minutes after that). Older missing matches (>2h old) fetch in ~5–15 minutes.
+- Statlocker also confirmed it can lag behind Deadlock API due to syncing rate limits (and show `Click to populate`), with improvements planned for early 2027.
+
+### `?disable_steam=true`-only recovery checks (UTC, 27 December 2026)
+
+| Match type | Timeline & evidence |
+| --- | --- |
+| Saved Standard match (34:08, >2h old, missing on API and Statlocker) | Triggered via `finish-test` (~12:16 UTC) using the exact compiled `v0.1.0-alpha.2` script. Still empty at `12:21:19Z` (~5 min). Both salts stored at `12:29:29Z` (~13 min). At `12:37:05Z`, read-only GraphQL confirmed `metadataSalt: true`, `replaySalt: true`, and `playerRows: 12`. Visual check at `12:37:41Z` confirmed the full scoreboard live on Statlocker. |
+| Fresh Street Brawl match (18:30, 4v4) | Live match ended ~`13:02Z` (read-only baseline empty at `13:02:03Z`). Still empty at `13:08Z`, `13:14Z`, `13:20Z`, `13:42Z`, and `13:45Z`. Forced `finish-test` (~`13:49Z`) confirmed the request panel opened and was removed after 25s; still empty at `14:04Z` (~15 min after `finish-test`). Both salts stored at `15:13:35Z` (**2h 11m** after match end — 11 minutes past Valve's 2-hour wait). At `20:05:46Z`, read-only GraphQL confirmed `metadataSalt: true`, `replaySalt: true`, and `playerRows: 8`; Statlocker listed the match row as `Click to populate`. |
+
+Both checks corroborate Deadlock API's stated queue timing (~2h post-match wait for fresh games, quick fetch once eligible). As with earlier tests, other contributors cannot be ruled out with certainty. An un-simulated live Standard/Ranked finish still needs visual verification (e.g., via `probe/live-observer.js`).
+
+For the earlier `v0.1.0-alpha.1` build, the automatic VPK permitted two Steam-enabled lookups per loaded panel in a rolling hour, and additional distinct finishes used `?disable_steam=true`. With `?disable_steam=true` always set, the endpoint requests stored data only. For a match missing both salts and metadata, the [server implementation](https://github.com/deadlock-api/deadlock-api/blob/76e87e49bdfabde835ba0fc1e01b0708054d4eba/api/src/routes/v1/matches/salts.rs#L387-L395) can queue it for later even though the immediate response is an error. Queue eligibility, successful retrieval and Statlocker publication are independent. The [browser cache upload](https://deadlock-api.com/ingest-cache#upload) remains an optional manual fallback.
 
 ## Reproduce the tests
 

@@ -3,7 +3,7 @@
     "use strict";
     var root = $.GetContextPanel();
     var page, pending = "", previous = "", historySample = "", handled = false;
-    var attempted = {}, direct = [], labels = [];
+    var attempted = {}, labels = [];
     var screens = ["Team1Screen", "Team2Screen", "ScoreboardScreen", "GraphsScreen"];
 
     function readID() {
@@ -45,11 +45,8 @@
     function request(id) {
         if (attempted[id]) return;
         attempted[id] = true;
-        var now = Date.now();
-        direct = direct.filter(function (at) { return now - at < 3600000; });
-        // Only two attempts per hour may ask for a Steam fallback. Additional games
-        // use the database-only option, which can queue eligible missing matches.
-        var suffix = direct.length < 2 ? "" : "?disable_steam=true";
+        // Always pass disable_steam=true per Deadlock API maintainer guidance so public
+        // installs never consume the Steam fallback quota; eligible misses are queued.
         var browser;
         try {
             browser = $.CreatePanel("CitadelHTMLPanel", page, "SLRequest" + id);
@@ -57,8 +54,7 @@
             browser.style.width = "1px";
             browser.style.height = "1px";
             browser.style.opacity = "0";
-            browser.SetURL("https://api.deadlock-api.com/v1/matches/" + id + "/salts" + suffix);
-            if (!suffix) direct.push(now);
+            browser.SetURL("https://api.deadlock-api.com/v1/matches/" + id + "/salts?disable_steam=true");
         } catch (_) {
             $.Msg("Statlocker Lite: unable to start lookup");
         } finally {

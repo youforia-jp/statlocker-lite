@@ -4,13 +4,17 @@ Experimental release for Windows, tested with game build 6965
 What this mod shares
 
 When the post-game screen shows personal progress or offers Play Again,
-this mod sends the numeric match ID to api.deadlock-api.com over HTTPS.
-The service can see your IP address and browser headers. It may retrieve
-match data from Steam and make the lobby's results available to trackers
-including Statlocker. Install the mod only if you want this to happen.
+this mod sends the numeric match ID to api.deadlock-api.com over HTTPS
+with `?disable_steam=true` (per Deadlock API maintainer guidance).
+The service can see your IP address and browser headers. It checks stored
+data and may queue missing matches for later retrieval so the lobby's
+results become available to trackers including Statlocker. Install the
+mod only if you want this to happen.
 
 The mod runs inside Deadlock. It needs no companion app or API key.
 It does not read your Steam cache, credentials, replay files or game memory.
+If your PC handles it smoothly, the official Statlocker Companion app
+(https://www.statlocker.gg/deadlock-companion-app) is recommended instead.
 
 Install
 
@@ -24,19 +28,34 @@ Install
 
 Expectations
 
-Check the match later at https://statlocker.gg/. The service controls
-whether a match is available. The first two lookups per rolling hour in
-the loaded panel can request Steam retrieval. Additional lookups check
-stored data and may queue missing matches. There are no automatic retries.
+Check the match later at https://statlocker.gg/. This mod works for all
+match modes (Standard, Ranked, Street Brawl and custom lobbies).
 
-Tested in Deadlock with saved matches and simulated end-of-game progress.
-Live match detection is still experimental. Leaving early, game updates
-and service limits can prevent a match from appearing.
+Because `?disable_steam=true` is always set (per Deadlock API guidance,
+to avoid IP or User-Agent bans from Steam-enabled request floods),
+Deadlock API waits about 2 hours after a fresh match ends for Valve to
+finish processing and uploading demo files, then typically fetches it
+within 5-15 minutes. Older missing matches fetch in about 5-15 minutes.
+
+Statlocker can lag behind Deadlock API while syncing, or show
+"Click to populate" on the match row until details are pulled. There are
+no automatic retries, and no manual "fetch now" button.
+
+For instant uploads right after a match ends, use the official Statlocker
+Companion app or Deadlock API's browser uploader:
+https://deadlock-api.com/ingest-cache#upload
+
+Tested in Deadlock with saved Standard matches (recovered end-to-end)
+and a fresh Street Brawl match (recovered after the 2-hour Valve wait).
+Un-simulated live Standard/Ranked finish detection is still experimental.
+Leaving early, game updates and service limits can prevent a match from
+appearing.
 
 Remove
 
 Close Deadlock and delete only the VPK you added. This stops new requests.
 Previously shared data may remain available on public trackers.
 
-An independent community project. Unaffiliated with Statlocker, Valve
-and Deadlock API.
+Approved in concept by Statlocker for low-end PCs and players who do not
+want the full Companion app. Otherwise unaffiliated with Statlocker,
+Valve and Deadlock API.

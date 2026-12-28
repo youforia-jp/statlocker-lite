@@ -4,7 +4,7 @@ import {readFileSync} from "node:fs";
 import {runInNewContext} from "node:vm";
 import {simulationScript,finishObserver} from "./simulation.mjs";
 const js=readFileSync(new URL("../src/auto.js",import.meta.url),"utf8");
-const url=id=>"https://api.deadlock-api.com/v1/matches/"+id+"/salts";
+const url=id=>"https://api.deadlock-api.com/v1/matches/"+id+"/salts?disable_steam=true";
 function fixture(source=js,observer=""){
     let time=0;
     const state={id:"12345678",other:"",none:true,loading:false,complete:false,again:false,
@@ -82,11 +82,11 @@ test("changed match resets stability, and leaving for history cancels pending se
     const s=fixture(); s.none=false;s.personal=true;s.advance(0.2);
     s.id="12345679";s.advance(0.3);s.none=true;s.advance(6);assert.equal(s.urls.length,0);
 });
-test("two Steam fallback attempts per hour, database-only at the limit, no duplicate after expiry",()=>{
+test("always passes disable_steam=true and never duplicates the same match",()=>{
     const s=fixture();s.start("12345678");s.start("12345679");s.start("12345678");s.start("12345680");
-    assert.deepEqual(s.urls,[url("12345678"),url("12345679"),url("12345680")+"?disable_steam=true"]);
+    assert.deepEqual(s.urls,[url("12345678"),url("12345679"),url("12345680")]);
     s.advance(3601);s.start("12345678");s.start("12345681");
-    assert.equal(s.urls.length,4);assert.equal(s.urls[3],url("12345681"));
+    assert.deepEqual(s.urls,[url("12345678"),url("12345679"),url("12345680"),url("12345681")]);
 });
 test("an unavailable browser never spins or retries the same result",()=>{
     const s=fixture();s.fail=true;s.start("12345678");s.advance(60);
